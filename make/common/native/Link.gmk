@@ -214,10 +214,11 @@ define CreateDynamicLibraryOrExecutable
 	            $$($1_OBJCOPY) --add-gnu-debuglink=$$($1_DEBUGINFO_FILES) $$($1_TARGET))
           endif
         endif
-        ifeq ($(call isTargetOsEnv, bsd.netbsd), true)
-          $(PAXCTL) +m $$@
+        ifeq ($(call isTargetOsEnv, bsd.netbsd)+$(if $(PAXCTL),true), true+true)
+	  $$(call ExecuteWithLog, $$($1_OBJECT_DIR)/$$($1_SAFE_NAME)_paxctl, \
+	      $(PAXCTL) +m $$($1_TARGET))
         endif
-        ifeq ($(call isTargetOsEnv, bsd.freebsd)+$$($1_TYPE), true+EXECUTABLE)
+        ifeq ($(call isTargetOsEnv, bsd.freebsd)+$(if $(ELFCTL),true)+$$($1_TYPE), true+true+EXECUTABLE)
 	   $$(call ExecuteWithLog, $$($1_OBJECT_DIR)/$$($1_SAFE_NAME)_elfctl, \
 	       $(ELFCTL) -e +wxneeded $$($1_TARGET))
         endif
