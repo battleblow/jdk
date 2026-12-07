@@ -49,9 +49,12 @@ bool ElfDecoder::demangle(const char* symbol, char *buf, int buflen) {
   // __cxa_demangle will return a pointer and a status of 0 regardless
   // of whether we pass in a mangled name or not, but it will barf out
   // a meaningless string if the symbol is not mangled. So we only pass
-  // mangled names on to __cxa_demangle.
+  // mangled names on to __cxa_demangle.  Only an Itanium mangled name
+  // starts _Z; testing the two characters with && let thread_start and
+  // every other C symbol through, and FreeBSD's demangler answers those
+  // with "operator->", "char" and the like.
   auto symlen = strlen(symbol);
-  if (symlen < 2 || (symbol[0] != '_' && symbol[1] != 'Z')) {
+  if (symlen < 2 || (symbol[0] != '_' || symbol[1] != 'Z')) {
     return false;
   }
 
