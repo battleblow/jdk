@@ -257,8 +257,11 @@ public class Platform {
         }
         if (isAix()) {
             return false; // SA not implemented.
-        } else if (isOpenBSD()) {
-            return false; // SA not implemented.
+        } else if (isBSD() && !osName.equalsIgnoreCase("FreeBSD")) {
+            // jdk-options.m4 builds the SA for FreeBSD alone, so jhsdb is
+            // not in the image elsewhere and every test that runs it would
+            // report a missing file instead of being skipped.
+            return false;
         } else if (isLinux()) {
             if (isS390x() || isARM()) {
                 return false; // SA not implemented.
