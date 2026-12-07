@@ -1905,7 +1905,7 @@ const Type* FmaDNode::Value(PhaseGVN* phase) const {
   const Type *t3 = phase->type(in(3));
   if (t3 == Type::TOP) return Type::TOP;
   if (t3->base() != Type::DoubleCon) return Type::DOUBLE;
-#if defined(__STDC_IEC_559__) || defined(_BSDONLY_SOURCE)
+#if defined(__STDC_IEC_559__) || defined(_ALLBSD_SOURCE)
   double d1 = t1->getd();
   double d2 = t2->getd();
   double d3 = t3->getd();
@@ -1927,7 +1927,7 @@ const Type* FmaFNode::Value(PhaseGVN* phase) const {
   const Type *t3 = phase->type(in(3));
   if (t3 == Type::TOP) return Type::TOP;
   if (t3->base() != Type::FloatCon) return Type::FLOAT;
-#if defined(__STDC_IEC_559__) || defined(_BSDONLY_SOURCE)
+#if defined(__STDC_IEC_559__) || defined(_ALLBSD_SOURCE)
   float f1 = t1->getf();
   float f2 = t2->getf();
   float f3 = t3->getf();
@@ -1949,7 +1949,7 @@ const Type* FmaHFNode::Value(PhaseGVN* phase) const {
   const Type* t3 = phase->type(in(3));
   if (t3 == Type::TOP) { return Type::TOP; }
   if (t3->base() != Type::HalfFloatCon) { return Type::HALF_FLOAT; }
-#if defined(__STDC_IEC_559__) || defined(_BSDONLY_SOURCE)
+#if defined(__STDC_IEC_559__) || defined(_ALLBSD_SOURCE)
   float f1 = t1->getf();
   float f2 = t2->getf();
   float f3 = t3->getf();
