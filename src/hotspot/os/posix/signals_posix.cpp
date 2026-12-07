@@ -808,8 +808,11 @@ static bool check_signal_handler(int sig) {
   static os_sigaction_t os_sigaction = nullptr;
   if (os_sigaction == nullptr) {
     // only trust the default sigaction, in case it has been interposed
+    // NetBSD's <signal.h> binds sigaction to __sigaction_siginfo; the
+    // symbol still called "sigaction" in libc is the old ABI's entry point
+    // and answers with SIGSYS.
 #if defined(__NetBSD__)
-  #define SIGACTION_NAME "__sigaction14"
+  #define SIGACTION_NAME "__sigaction_siginfo"
 #else
   #define SIGACTION_NAME "sigaction"
 #endif
