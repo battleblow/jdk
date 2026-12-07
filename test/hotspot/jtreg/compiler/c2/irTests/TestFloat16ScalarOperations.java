@@ -722,7 +722,9 @@ public class TestFloat16ScalarOperations {
     @IR(counts = {IRNode.FMA_HF, " 0 ", IRNode.REINTERPRET_S2HF, " 0 ", IRNode.REINTERPRET_HF2S, " 0 "},
         applyIfCPUFeatureAnd = {"fphp", "true", "asimdhp", "true"},
         // On Windows, both GCC and MSVC don't set __STDC_IEC_559__, so FMAs on constants are not folded.
-        applyIfPlatform = {"windows", "false"})
+        // On macOS, Apple Clang does not define __STDC_IEC_559__, so FMAs on constants are not folded.
+        // On bsd, Clang does not define __STDC_IEC_559__, so FMAs on constants are not folded.
+        applyIfPlatformAnd = {"windows", "false", "mac", "false", "bsd", "false"})
     @Warmup(10000)
     public void testFMAConstantFolding() {
         // If any argument is NaN, the result is NaN.
