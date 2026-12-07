@@ -149,6 +149,9 @@ bool VM_Version::is_cpu_emulated() {
 #if defined (__FreeBSD__) || defined (__OpenBSD__)
 #include <sys/auxv.h>
 #endif
+#ifdef __NetBSD__
+#include <sys/sysctl.h>
+#endif
 
 #define	CPU_IMPL(midr)	(((midr) >> 24) & 0xff)
 #define	CPU_PART(midr)	(((midr) >> 4) & 0xfff)
@@ -555,6 +558,98 @@ void VM_Version::get_os_cpu_info() {
     lookup_cpu(_cpu, _model, _variant, _revision);
   }
 #endif // __FreeBSD__
+#elif defined(__NetBSD__)
+  // NetBSD has neither <sys/auxv.h> nor AT_HWCAP, and traps an MRS of the
+  // EL1 identification registers, but hands every CPU's copy of them over
+  // through sysctl machdep.cpuN.cpu_id.  A feature is reported only when
+  // every CPU has it, since a thread may run on any of them.
+  size_t len;
+  int mib[] = { CTL_HW, HW_NCPU };
+  int ncpu;
+  struct aarch64_sysctl_cpu_id id;
+  char path[32];
+  int num_fp = 0;
+  int num_asimd = 0;
+  int num_aes = 0;
+  int num_pmull = 0;
+  int num_sha1 = 0;
+  int num_sha2 = 0;
+  int num_crc32 = 0;
+  int num_lse = 0;
+  int num_dcpop = 0;
+  int num_sha3 = 0;
+  int num_sha512 = 0;
+  int num_sve = 0;
+  int num_paca = 0;
+  len = sizeof(ncpu);
+  if (sysctl(mib, 2, &ncpu, &len, nullptr, 0) < 0) {
+    return;
+  }
+  for (int curcpu = 0; curcpu < ncpu; curcpu++) {
+    len = sizeof(id);
+    os::snprintf_checked(path, sizeof(path), "machdep.cpu%d.cpu_id", curcpu);
+    if (sysctlbyname(path, &id, &len, nullptr, 0) < 0) {
+      continue;
+    }
+
+    if (__SHIFTOUT(id.ac_aa64pfr0, ID_AA64PFR0_EL1_FP) == ID_AA64PFR0_EL1_FP_IMPL)
+      num_fp++;
+    if (__SHIFTOUT(id.ac_aa64pfr0, ID_AA64PFR0_EL1_ADVSIMD) == ID_AA64PFR0_EL1_ADV_SIMD_IMPL)
+      num_asimd++;
+    if (__SHIFTOUT(id.ac_aa64isar0, ID_AA64ISAR0_EL1_AES) >= ID_AA64ISAR0_EL1_AES_AES)
+      num_aes++;
+    if (__SHIFTOUT(id.ac_aa64isar0, ID_AA64ISAR0_EL1_AES) >= ID_AA64ISAR0_EL1_AES_PMUL)
+      num_pmull++;
+    if (__SHIFTOUT(id.ac_aa64isar0, ID_AA64ISAR0_EL1_SHA1) >= ID_AA64ISAR0_EL1_SHA1_SHA1CPMHSU)
+      num_sha1++;
+    if (__SHIFTOUT(id.ac_aa64isar0, ID_AA64ISAR0_EL1_SHA2) >= ID_AA64ISAR0_EL1_SHA2_SHA256HSU)
+      num_sha2++;
+    if (__SHIFTOUT(id.ac_aa64isar0, ID_AA64ISAR0_EL1_CRC32) >= ID_AA64ISAR0_EL1_CRC32_CRC32X)
+      num_crc32++;
+#if defined(ID_AA64ISAR0_EL1_ATOMIC_SWP)
+    if (__SHIFTOUT(id.ac_aa64isar0, ID_AA64ISAR0_EL1_ATOMIC) >= ID_AA64ISAR0_EL1_ATOMIC_SWP)
+      num_lse++;
+#endif
+#if defined(ID_AA64ISAR1_EL1_DPB_CVAP)
+    if (__SHIFTOUT(id.ac_aa64isar1, ID_AA64ISAR1_EL1_DPB) >= ID_AA64ISAR1_EL1_DPB_CVAP)
+      num_dcpop++;
+#endif
+#if defined(ID_AA64ISAR0_EL1_SHA3_EOR3)
+    if (__SHIFTOUT(id.ac_aa64isar0, ID_AA64ISAR0_EL1_SHA3) >= ID_AA64ISAR0_EL1_SHA3_EOR3)
+      num_sha3++;
+#endif
+#if defined(ID_AA64ISAR0_EL1_SHA2_SHA512HSU)
+    if (__SHIFTOUT(id.ac_aa64isar0, ID_AA64ISAR0_EL1_SHA2) >= ID_AA64ISAR0_EL1_SHA2_SHA512HSU)
+      num_sha512++;
+#endif
+#if defined(ID_AA64PFR0_EL1_SVE_IMPL)
+    if (__SHIFTOUT(id.ac_aa64pfr0, ID_AA64PFR0_EL1_SVE) >= ID_AA64PFR0_EL1_SVE_IMPL)
+      num_sve++;
+#endif
+#if defined(ID_AA64ISAR1_EL1_APA_QARMA) && defined(ID_AA64ISAR1_EL1_API_SUPPORTED)
+    if (__SHIFTOUT(id.ac_aa64isar1, ID_AA64ISAR1_EL1_APA) >= ID_AA64ISAR1_EL1_APA_QARMA ||
+        __SHIFTOUT(id.ac_aa64isar1, ID_AA64ISAR1_EL1_API) >= ID_AA64ISAR1_EL1_API_SUPPORTED)
+      num_paca++;
+#endif
+  }
+  if (num_fp == ncpu)     set_feature(CPU_FP);
+  if (num_asimd == ncpu)  set_feature(CPU_ASIMD);
+  if (num_aes == ncpu)    set_feature(CPU_AES);
+  if (num_pmull == ncpu)  set_feature(CPU_PMULL);
+  if (num_sha1 == ncpu)   set_feature(CPU_SHA1);
+  if (num_sha2 == ncpu)   set_feature(CPU_SHA2);
+  if (num_crc32 == ncpu)  set_feature(CPU_CRC32);
+  if (num_lse == ncpu)    set_feature(CPU_LSE);
+  if (num_dcpop == ncpu)  set_feature(CPU_DCPOP);
+  if (num_sha3 == ncpu)   set_feature(CPU_SHA3);
+  if (num_sha512 == ncpu) set_feature(CPU_SHA512);
+  if (num_sve == ncpu)    set_feature(CPU_SVE);
+  if (num_paca == ncpu)   set_feature(CPU_PACA);
+
+  _cpu = CPU_IMPL(id.ac_midr);
+  _model = CPU_PART(id.ac_midr);
+  _variant = CPU_VAR(id.ac_midr);
+  _revision = CPU_REV(id.ac_midr);
 #endif // __FreeBSD__ || __OpenBSD__
 
   /*
