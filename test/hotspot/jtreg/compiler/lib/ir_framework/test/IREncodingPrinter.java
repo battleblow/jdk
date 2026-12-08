@@ -63,6 +63,7 @@ public class IREncodingPrinter {
     private static final List<String> irTestingPlatforms = new ArrayList<String>(Arrays.asList(
         // os.family
         "linux",
+        "bsd",
         "mac",
         "windows",
         // vm.simpleArch
@@ -349,6 +350,8 @@ public class IREncodingPrinter {
         String os = "";
         if (Platform.isLinux()) {
             os = "linux";
+        } else if (Platform.isBSD()) {
+            os = "bsd";
         } else if (Platform.isOSX()) {
             os = "mac";
         } else if (Platform.isWindows()) {
