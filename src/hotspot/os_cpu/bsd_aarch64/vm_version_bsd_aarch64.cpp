@@ -24,6 +24,7 @@
  *
  */
 
+#include "register_aarch64.hpp"
 #include "runtime/java.hpp"
 #include "runtime/os.hpp"
 #include "vm_version_aarch64.hpp"
