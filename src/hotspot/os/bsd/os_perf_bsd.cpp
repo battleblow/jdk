@@ -33,7 +33,10 @@
   #include <mach/mach.h>
   #include <mach/task_info.h>
 #else
-# if !defined(__NetBSD__)
+# if !defined(__NetBSD__) && !defined(__OpenBSD__)
+  // kinfo_proc lives here on FreeBSD.  OpenBSD declares it in sysctl.h,
+  // and its sys/user.h drags in machine/pcb.h, whose struct frame on arm
+  // collides with HotSpot's class frame.
   #include <sys/user.h>
 # endif
   #include <sys/sched.h>
