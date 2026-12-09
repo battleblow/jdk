@@ -191,8 +191,8 @@ else ifeq ($(call isTargetOs, bsd), true)
           c1_Runtime1.cpp \
           sharedRuntime.cpp \
           #
-      BUILD_LIBJVM_c1_Runtime1.cpp_CXXFLAGS := -fno-ret-protector
-      BUILD_LIBJVM_sharedRuntime.cpp_CXXFLAGS := -fno-ret-protector
+      BUILD_LIBJVM_c1_Runtime1.cpp_CXXFLAGS := $(NO_RET_PROTECTOR_CFLAG)
+      BUILD_LIBJVM_sharedRuntime.cpp_CXXFLAGS := $(NO_RET_PROTECTOR_CFLAG)
     endif
   endif
 

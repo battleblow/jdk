@@ -951,6 +951,18 @@ AC_DEFUN([FLAGS_SETUP_CFLAGS_CPU_DEP],
         IF_FALSE: [$2FDLIBM_CFLAGS=""])
   fi
   AC_SUBST($2FDLIBM_CFLAGS)
+
+  # OpenBSD's own clang inserts retguard checks, which trip over a few
+  # HotSpot files; it takes -fno-ret-protector to turn them off.  Other
+  # compilers neither insert them nor accept the flag, so probe for it
+  # rather than assume it from the target OS.
+  $2NO_RET_PROTECTOR_CFLAG=""
+  if test "x$TOOLCHAIN_TYPE" = xclang; then
+    FLAGS_COMPILER_CHECK_ARGUMENTS(ARGUMENT: [-fno-ret-protector],
+        PREFIX: $3,
+        IF_TRUE: [$2NO_RET_PROTECTOR_CFLAG=-fno-ret-protector])
+  fi
+  AC_SUBST($2NO_RET_PROTECTOR_CFLAG)
 ])
 
 AC_DEFUN_ONCE([FLAGS_SETUP_BRANCH_PROTECTION],
