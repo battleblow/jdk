@@ -33,6 +33,9 @@
 #if defined(_ALLBSD_SOURCE)
 #include <sys/param.h>
 #include <sys/mount.h>
+#ifdef __NetBSD__
+#include <sys/statvfs.h>
+#endif
 #else
 #include <sys/statfs.h>
 #endif
@@ -140,8 +143,16 @@ Java_GetXSpace_getSpace0
     chars[len] = '\0';
     (*env)->ReleaseStringChars(env, root, strchars);
 
+#ifdef __NetBSD__
+    // NetBSD has no statfs; statvfs counts blocks in f_frsize units.
+    struct statvfs buf;
+    int result = statvfs(chars, &buf);
+    unsigned long bsize = buf.f_frsize;
+#else
     struct statfs buf;
     int result = statfs(chars, &buf);
+    unsigned long bsize = buf.f_bsize;
+#endif
     free(chars);
     if (result < 0) {
         JNU_ThrowByNameWithLastError(env, "java/io/IOException",
@@ -149,10 +160,10 @@ Java_GetXSpace_getSpace0
         return totalSpaceIsEstimated;
     }
 
-    array[0] = (jlong)(buf.f_blocks*buf.f_bsize);
+    array[0] = (jlong)(buf.f_blocks*bsize);
     array[1] = array[0]; // number visible is the same as the total size
-    array[2] = (jlong)(buf.f_bfree*buf.f_bsize);
-    array[3] = (jlong)(buf.f_bavail*buf.f_bsize);
+    array[2] = (jlong)(buf.f_bfree*bsize);
+    array[3] = (jlong)(buf.f_bavail*bsize);
 #endif
     (*env)->SetLongArrayRegion(env, sizes, 0, 4, array);
     return totalSpaceIsEstimated;
