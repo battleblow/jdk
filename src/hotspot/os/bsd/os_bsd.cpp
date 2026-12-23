@@ -1584,8 +1584,8 @@ void os::get_summary_cpu_info(char* buf, size_t buflen) {
 #endif // __APPLE__
 }
 
-static void get_swap_info(uint64_t *total, uint64_t *avail) {
 #if defined(__APPLE__)
+static void get_swap_info(uint64_t *total, uint64_t *avail) {
   xsw_usage swap_usage;
   size_t size = sizeof(swap_usage);
   if((sysctlbyname("vm.swapusage", &swap_usage, &size, nullptr, 0) == 0) || (errno == ENOMEM)) {
@@ -1594,7 +1594,9 @@ static void get_swap_info(uint64_t *total, uint64_t *avail) {
       *avail = swap_usage.xsu_avail;
     }
   }
+}
 #elif defined(__FreeBSD__)
+static void get_swap_info(uint64_t *total, uint64_t *avail) {
   struct xswdev xsw;
   size_t mibsize, size;
   int mib[16];
@@ -1613,8 +1615,8 @@ static void get_swap_info(uint64_t *total, uint64_t *avail) {
   }
   *total = total_pages * os::vm_page_size();
   *avail = (total_pages - used_pages) * os::vm_page_size();
-#endif
 }
+#endif
 
 void os::print_memory_info(outputStream* st) {
   st->print("Memory:");
