@@ -1045,7 +1045,7 @@ pid_t os::Bsd::gettid() {
 
 // Returns the uid of a process or -1 on error.
 uid_t os::Bsd::get_process_uid(pid_t pid) {
-  struct kinfo_proc kp;
+  struct KINFO_PROC_T kp;
   size_t size = sizeof kp;
   if (bsd_get_procinfo(pid, &kp, &size) == 0) {
     if (size > 0 && kp.KI_PID == pid) {
@@ -1963,6 +1963,11 @@ size_t os::vm_min_address() {
   // On MacOS, the lowest 4G are denied to the application (see "PAGEZERO" resp.
   // -pagezero_size linker option).
   return 4 * G;
+#elif defined(__NetBSD__)
+  // NetBSD's VM_MIN_ADDRESS is cast to vaddr_t, which <sys/types.h> keeps
+  // for the kernel and _KERNTYPES; it is 0 on every port in any case.
+  assert(is_aligned(_vm_min_address_default, os::vm_allocation_granularity()), "Sanity");
+  return _vm_min_address_default;
 #else
   assert(is_aligned(_vm_min_address_default, os::vm_allocation_granularity()), "Sanity");
   assert(is_aligned(VM_MIN_ADDRESS, os::vm_allocation_granularity()), "Sanity");
