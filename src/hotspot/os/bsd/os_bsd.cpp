@@ -1597,18 +1597,18 @@ static void get_swap_info(uint64_t *total, uint64_t *avail) {
 }
 #elif defined(__FreeBSD__)
 static void get_swap_info(uint64_t *total, uint64_t *avail) {
-  struct xswdev xsw;
-  size_t mibsize, size;
   int mib[16];
-  int n, total_pages = 0, used_pages = 0;
+  uint64_t total_pages = 0, used_pages = 0;
 
-  mibsize = sizeof(mib) / sizeof(mib[0]);
+  size_t mibsize = sizeof(mib) / sizeof(mib[0]);
   if (sysctlnametomib("vm.swap_info", mib, &mibsize) != -1) {
-    for (n = 0; ; n++) {
+    for (int n = 0; ; n++) {
+      struct xswdev xsw;
+      size_t size = sizeof(xsw);
       mib[mibsize] = n;
-      size = sizeof(xsw);
-      if (sysctl(mib, mibsize + 1, &xsw, &size, nullptr, 0) == -1)
+      if (sysctl(mib, mibsize + 1, &xsw, &size, nullptr, 0) == -1) {
         break;
+      }
       total_pages += xsw.xsw_nblks;
       used_pages += xsw.xsw_used;
     }
