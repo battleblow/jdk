@@ -155,17 +155,26 @@ bool VM_Version::is_cpu_emulated() {
 #define	CPU_VAR(midr)	(((midr) >> 20) & 0xf)
 #define	CPU_REV(midr)	(((midr) >> 0) & 0xf)
 
-// XXX: FreeBSD 15+ has sysarch(2) w/ARM64_GET_SVE_VL but the man page
-// says not to call sysarch(2) directly. A libsys function is not yet
-// available. When it does become available FreeBSD can call it instead
-// of using the minimum (128 bits/16 bytes) in the following two functions.
-
 int VM_Version::get_current_sve_vector_length() {
-  return FloatRegister::sve_vl_min;
+  assert(VM_Version::supports_sve(), "should not call this");
+
+  uint64_t sve_vl;
+  __asm__ (
+    ".arch_extension sve\n"
+    "rdvl %0, #1\n"
+    ".arch_extension nosve\n"
+    : "=r"(sve_vl)
+  );
+  return sve_vl;
 }
 
 int VM_Version::set_and_get_current_sve_vector_length(int length) {
-  return FloatRegister::sve_vl_min;
+  // Neither FreeBSD or OpenBSD currently support setting the SVE
+  // vector length so simply report the current length. Note however
+  // that FreeBSD has reserved ARM64_SET_SVE_VL for future sysarch(2)
+  // implementation and can provide support for setting when that
+  // becomes available.
+  return VM_Version::get_current_sve_vector_length();
 }
 
 #ifdef __OpenBSD__
